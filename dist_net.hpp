@@ -15,7 +15,7 @@ class EventLog {
     virtual void printLog() const = 0;
     virtual void printLog(std::fstream& fs) const = 0;
     EventLog(int pid, int eid, const std::chrono::steady_clock::time_point& time, const std::vector<int>& vcState)
-        : processId(pid), eventId(eid), eventTime(time), vectorClockState(vcState) {}
+        : processId(pid + 1), eventId(eid), eventTime(time), vectorClockState(vcState) {}
 };
 
 class InternalEventLog : public EventLog {
@@ -76,7 +76,7 @@ class SendEventLog : public EventLog {
         fs << "]" << std::endl;
     }
     SendEventLog(int pid, int eid, const std::chrono::steady_clock::time_point& time, const std::vector<int>& vcState, int receiverId)
-        : EventLog(pid, eid, time, vcState), receiverId(receiverId) {}
+        : EventLog(pid, eid, time, vcState), receiverId(receiverId + 1) {}
 
 };
 
@@ -108,7 +108,7 @@ class ReceiveEventLog : public EventLog {
     }
 
     ReceiveEventLog(int pid, int eid, const std::chrono::steady_clock::time_point& time, const std::vector<int>& vcState, int senderId)
-        : EventLog(pid, eid, time, vcState), senderId(senderId) {}
+        : EventLog(pid, eid, time, vcState), senderId(senderId + 1) {}
 };
 
 class LogManager {
@@ -132,6 +132,8 @@ public:
             delete log;
         }
         eventLogs.clear();
+        numSendEvents = 0;
+        totalEntriesSent = 0;
     }
     std::vector<EventLog*> getLogs() const {
         return eventLogs;

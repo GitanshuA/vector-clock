@@ -38,6 +38,10 @@ int main(){
     }
 
     DistributedNetwork network(n, adj);
+
     network.simulate(VectorClockType::BASIC, lambda, alpha, m);
-    network.generateSimReport("simulation_report.txt");
+    network.generateSimReport("simulation_report_basic.txt");
+
+    network.simulate(VectorClockType::SK, lambda, alpha, m);
+    network.generateSimReport("simulation_report_sk.txt");
 }

@@ -72,6 +72,10 @@ void DistributedNetworkNode::reset() {
     }
     clock = nullptr;
     eventsDone = 0;
+    // close ZMQ sockets
+    for (auto& link : links) {
+        link.close();
+    }
     links.clear();
     items.clear();
     logManager.reset();
@@ -207,6 +211,8 @@ void DistributedNetwork::resetNetwork() {
     for (auto& node : nodes) {
         node.reset();
     }
+    // wait for endpoints to be freed
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
 void DistributedNetwork::simulate(VectorClockType vcType, double meanInterEventTime, double internalToSendRatio, int numSendEvents) {
