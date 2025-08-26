@@ -60,10 +60,11 @@ void DistributedNetworkNode::internalEvent() {
 void DistributedNetworkNode::sendEvent() {
     // Round Robin
     static int targetIdx = 0;
-    if (targetIdx < neighbors.size()) {
-        sendMessage(targetIdx);
-        targetIdx = (targetIdx + 1) % neighbors.size();
-    }
+    if(targetIdx >= neighbors.size())
+        targetIdx = 0;
+
+    sendMessage(targetIdx);
+    targetIdx = (targetIdx + 1) % neighbors.size();
 }
 
 void DistributedNetworkNode::reset() {
@@ -223,6 +224,7 @@ void DistributedNetwork::simulate(VectorClockType vcType, double meanInterEventT
     for (auto& node : nodes) {
         node.worker.join();
     }
+    this->vcType = vcType;
 }
 
 void DistributedNetwork::generateSimReport(const std::string& filename) {
@@ -236,13 +238,38 @@ void DistributedNetwork::generateSimReport(const std::string& filename) {
 
     // sort all logs from all nodes by timestamp
     std::vector<EventLog*> allLogs;
+    std::cout << "Stats for ";
+    if (vcType == VectorClockType::SK) {
+        std::cout << "SK Vector Clocks: " << std::endl << std::endl;
+    } else {
+        std::cout << "Basic Vector Clocks: " << std::endl << std::endl;
+    }
+    // Space utilized by each thread for storing vector clocks
+    std::cout << "Space utilized by each thread for storing vector clocks: ";
+    if (vcType == VectorClockType::SK) {
+        std::cout << 3 * numNodes * sizeof(int) << " bytes" << std::endl;
+    } else {
+        std::cout << numNodes * sizeof(int) << " bytes" << std::endl;
+    }
+    std::cout << std::endl;
+
+    std::cout << "Avg. Size of message for each process: " << std::endl;
     for (const auto& node : nodes) {
         auto logs = node.logManager.getLogs();
         allLogs.insert(allLogs.end(), logs.begin(), logs.end());
         totalEntriesSent += node.logManager.getTotalEntriesSent();
         totalSendEvents += node.logManager.getNumSendEvents();
-    }
 
+        // Avg. size of message for each process
+        std::cout << "Process " << (node.nodeId + 1) << ": ";
+        if(vcType == VectorClockType::SK)
+            std::cout << (node.logManager.getNumSendEvents() == 0 ? 0 : (node.logManager.getTotalEntriesSent() / node.logManager.getNumSendEvents())) * 2 * sizeof(int)
+            << " bytes" << std::endl;
+        else
+            std::cout << (node.logManager.getNumSendEvents() == 0 ? 0 : (node.logManager.getTotalEntriesSent() / node.logManager.getNumSendEvents())) * sizeof(int)
+            << " bytes" << std::endl;
+    }
+    std::cout << std::endl;
     std::sort(allLogs.begin(), allLogs.end(), [](const EventLog* a, const EventLog* b) {
         return a->eventTime < b->eventTime;
     });
@@ -254,4 +281,5 @@ void DistributedNetwork::generateSimReport(const std::string& filename) {
     fs.close();
 
     std::cout << "Average entries per message: " << (totalEntriesSent / (double)totalSendEvents) << std::endl;
+    std::cout << std::endl << "==============================" << std::endl;
 }

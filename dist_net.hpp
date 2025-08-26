@@ -179,6 +179,7 @@ class DistributedNetwork {
     std::vector<DistributedNetworkNode> nodes;
     static inline zmq::context_t context = zmq::context_t(1);
     int numNodes;
+    VectorClockType vcType;
 public:
     void addNode();
     void addConnection(int nodeId1, int nodeId2);
